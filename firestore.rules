@@ -1,0 +1,363 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidShortString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.uid is string && data.uid == userId &&
+        isValidId(data.uid) &&
+        isValidShortString(data.displayName, 1, 100) &&
+        isValidShortString(data.email, 3, 200) &&
+        data.dailyFocusGoalMinutes is number && data.dailyFocusGoalMinutes >= 15 && data.dailyFocusGoalMinutes <= 720 &&
+        data.earnedLeisureMinutes is number && data.earnedLeisureMinutes >= 0 && data.earnedLeisureMinutes <= 1440 &&
+        (!('connectionWindowStart' in data) || isValidShortString(data.connectionWindowStart, 0, 10)) &&
+        (!('connectionWindowEnd' in data) || isValidShortString(data.connectionWindowEnd, 0, 10)) &&
+        (!('autoReplyTemplate' in data) || isValidShortString(data.autoReplyTemplate, 0, 300)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAcademicTask(data, userId, taskId) {
+      return isValidId(data.id) && data.id == taskId &&
+        isValidId(data.uid) && data.uid == userId &&
+        isValidShortString(data.title, 1, 160) &&
+        isValidShortString(data.courseCode, 1, 24) &&
+        isValidShortString(data.dueDate, 1, 32) &&
+        data.weightagePercent is number && data.weightagePercent >= 0 && data.weightagePercent <= 100 &&
+        data.goalHorizon in ['daily', 'weekly', 'monthly'] &&
+        (!('parentGoalId' in data) || isValidShortString(data.parentGoalId, 0, 128)) &&
+        data.status in ['todo', 'in_progress', 'completed'] &&
+        (!('subtasks' in data) || (data.subtasks is list && data.subtasks.size() <= 20)) &&
+        (!('calendarEventId' in data) || isValidShortString(data.calendarEventId, 0, 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHabit(data, userId, habitId) {
+      return isValidId(data.id) && data.id == habitId &&
+        isValidId(data.uid) && data.uid == userId &&
+        isValidShortString(data.title, 1, 120) &&
+        data.category in ['study', 'health', 'digital_detox', 'sleep'] &&
+        data.targetPerWeek is number && data.targetPerWeek >= 1 && data.targetPerWeek <= 7 &&
+        data.completedDates is list && data.completedDates.size() <= 400 &&
+        (data.completedDates.size() == 0 || isValidShortString(data.completedDates[0], 8, 16)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFocusLog(data, userId, logId) {
+      return isValidId(data.id) && data.id == logId &&
+        isValidId(data.uid) && data.uid == userId &&
+        data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 480 &&
+        data.mode in ['pomodoro', 'deep_work'] &&
+        data.completedCleanly is bool &&
+        data.interruptionReason in ['none', 'social_media', 'relationship_chat', 'fatigue', 'other'] &&
+        (!('note' in data) || isValidShortString(data.note, 0, 300)) &&
+        isValidShortString(data.dateKey, 8, 16) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStudyNote(data, userId, noteId) {
+      return isValidId(data.id) && data.id == noteId &&
+        isValidId(data.uid) && data.uid == userId &&
+        isValidShortString(data.title, 1, 160) &&
+        isValidShortString(data.courseCode, 1, 24) &&
+        isValidShortString(data.content, 0, 8000) &&
+        (!('flashcards' in data) || (data.flashcards is list && data.flashcards.size() <= 30)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGroupMembership(data, userId, groupId) {
+      return isValidId(data.groupId) && data.groupId == groupId &&
+        isValidId(data.uid) && data.uid == userId &&
+        isValidShortString(data.groupName, 1, 100) &&
+        isValidShortString(data.inviteCode, 4, 16) &&
+        data.joinedAt is timestamp;
+    }
+
+    function isValidStudyGroup(data, groupId) {
+      return isValidId(data.id) && data.id == groupId &&
+        isValidShortString(data.name, 1, 100) &&
+        isValidShortString(data.inviteCode, 4, 16) && data.inviteCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidId(data.createdBy) &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20 &&
+        data.memberUids[0] is string &&
+        data.timerStatus in ['idle', 'running', 'break'] &&
+        data.timerDurationMin is number && data.timerDurationMin >= 1 && data.timerDurationMin <= 180 &&
+        data.timerStartedAt is number && data.timerStartedAt >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGroupMember(data, memberId) {
+      return isValidId(data.uid) && data.uid == memberId &&
+        isValidShortString(data.displayName, 1, 100) &&
+        data.status in ['focusing', 'break', 'idle'] &&
+        data.weeklyFocusMinutes is number && data.weeklyFocusMinutes >= 0 && data.weeklyFocusMinutes <= 10080 &&
+        data.pactEnabled is bool &&
+        (!('lastBreachAt' in data) || isValidShortString(data.lastBreachAt, 0, 40)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNudge(data, groupId, nudgeId) {
+      return isValidId(data.id) && data.id == nudgeId &&
+        isValidId(data.groupId) && data.groupId == groupId &&
+        isValidId(data.fromUid) &&
+        isValidShortString(data.fromName, 1, 100) &&
+        isValidId(data.toUid) &&
+        isValidShortString(data.toName, 1, 100) &&
+        isValidShortString(data.message, 1, 240) &&
+        (!('taskTitle' in data) || isValidShortString(data.taskTitle, 0, 120)) &&
+        data.acknowledged is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidGroupInvite(data, inviteCode) {
+      return isValidShortString(data.inviteCode, 4, 16) &&
+        data.inviteCode == inviteCode &&
+        data.inviteCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidId(data.groupId) &&
+        isValidShortString(data.groupName, 1, 100) &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isMemberOfGroup(groupId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/studyGroups/$(groupId)) &&
+        request.auth.uid in get(/databases/$(database)/documents/studyGroups/$(groupId)).data.memberUids;
+    }
+
+    // --- User Collections (Strictly Owner-Isolated) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['uid', 'displayName', 'email', 'dailyFocusGoalMinutes', 'earnedLeisureMinutes', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'displayName', 'email', 'dailyFocusGoalMinutes', 'earnedLeisureMinutes', 'connectionWindowStart', 'connectionWindowEnd', 'autoReplyTemplate', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'dailyFocusGoalMinutes', 'earnedLeisureMinutes', 'connectionWindowStart', 'connectionWindowEnd', 'autoReplyTemplate', 'updatedAt']);
+      allow delete: if false;
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          incoming().keys().hasAll(['id', 'uid', 'title', 'courseCode', 'dueDate', 'weightagePercent', 'goalHorizon', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['id', 'uid', 'title', 'courseCode', 'dueDate', 'weightagePercent', 'goalHorizon', 'parentGoalId', 'status', 'subtasks', 'calendarEventId', 'createdAt', 'updatedAt']) &&
+          isValidAcademicTask(incoming(), userId, taskId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          isValidAcademicTask(incoming(), userId, taskId) &&
+          incoming().id == existing().id &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'courseCode', 'dueDate', 'weightagePercent', 'goalHorizon', 'parentGoalId', 'status', 'subtasks', 'calendarEventId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(habitId) &&
+          incoming().keys().hasAll(['id', 'uid', 'title', 'category', 'targetPerWeek', 'completedDates', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['id', 'uid', 'title', 'category', 'targetPerWeek', 'completedDates', 'createdAt', 'updatedAt']) &&
+          isValidHabit(incoming(), userId, habitId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(habitId) &&
+          isValidHabit(incoming(), userId, habitId) &&
+          incoming().id == existing().id &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'targetPerWeek', 'completedDates', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(habitId);
+      }
+
+      match /focusLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['id', 'uid', 'durationMinutes', 'mode', 'completedCleanly', 'interruptionReason', 'dateKey', 'createdAt']) &&
+          incoming().keys().hasOnly(['id', 'uid', 'durationMinutes', 'mode', 'completedCleanly', 'interruptionReason', 'note', 'dateKey', 'createdAt']) &&
+          isValidFocusLog(incoming(), userId, logId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(noteId) &&
+          incoming().keys().hasAll(['id', 'uid', 'title', 'courseCode', 'content', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['id', 'uid', 'title', 'courseCode', 'content', 'flashcards', 'createdAt', 'updatedAt']) &&
+          isValidStudyNote(incoming(), userId, noteId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(noteId) &&
+          isValidStudyNote(incoming(), userId, noteId) &&
+          incoming().id == existing().id &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'courseCode', 'content', 'flashcards', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /groupMemberships/{groupId} {
+        allow get: if isOwner(userId) && isValidId(groupId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(groupId) &&
+          incoming().keys().hasAll(['groupId', 'uid', 'groupName', 'inviteCode', 'joinedAt']) &&
+          incoming().keys().hasOnly(['groupId', 'uid', 'groupName', 'inviteCode', 'joinedAt']) &&
+          isValidGroupMembership(incoming(), userId, groupId) &&
+          incoming().joinedAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(groupId);
+      }
+    }
+
+    // --- Collaborative Study Groups ---
+    match /studyGroups/{groupId} {
+      allow get: if isSignedIn() && isValidId(groupId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+      allow create: if isSignedIn() && isValidId(groupId) &&
+        incoming().keys().hasAll(['id', 'name', 'inviteCode', 'createdBy', 'memberUids', 'timerStatus', 'timerDurationMin', 'timerStartedAt', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'name', 'inviteCode', 'createdBy', 'memberUids', 'timerStatus', 'timerDurationMin', 'timerStartedAt', 'createdAt', 'updatedAt']) &&
+        isValidStudyGroup(incoming(), groupId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().memberUids.size() == 1 &&
+        incoming().memberUids[0] == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(groupId) &&
+        isValidStudyGroup(incoming(), groupId) &&
+        incoming().id == existing().id &&
+        incoming().inviteCode == existing().inviteCode &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Member updates shared timer
+          (request.auth.uid in existing().memberUids &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['timerStatus', 'timerDurationMin', 'timerStartedAt', 'updatedAt'])) ||
+          // Action 2: Authenticated user joins via invite (appends only self to memberUids)
+          (!(request.auth.uid in existing().memberUids) &&
+           incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+           request.auth.uid in incoming().memberUids &&
+           incoming().memberUids.hasAll(existing().memberUids) &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])) ||
+          // Action 3: Member leaves group (removes only self from memberUids)
+          (request.auth.uid in existing().memberUids &&
+           request.auth.uid != existing().createdBy &&
+           !(request.auth.uid in incoming().memberUids) &&
+           incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+           existing().memberUids.hasAll(incoming().memberUids) &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(groupId) && existing().createdBy == request.auth.uid;
+
+      match /members/{memberId} {
+        allow get: if isValidId(groupId) && isValidId(memberId) && isMemberOfGroup(groupId);
+        allow list: if false;
+        allow create: if isOwner(memberId) && isValidId(groupId) && isValidId(memberId) &&
+          isMemberOfGroup(groupId) &&
+          incoming().keys().hasAll(['uid', 'displayName', 'status', 'weeklyFocusMinutes', 'pactEnabled', 'updatedAt']) &&
+          incoming().keys().hasOnly(['uid', 'displayName', 'status', 'weeklyFocusMinutes', 'pactEnabled', 'lastBreachAt', 'updatedAt']) &&
+          isValidGroupMember(incoming(), memberId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(memberId) && isValidId(groupId) && isValidId(memberId) &&
+          isMemberOfGroup(groupId) &&
+          isValidGroupMember(incoming(), memberId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'status', 'weeklyFocusMinutes', 'pactEnabled', 'lastBreachAt', 'updatedAt']);
+        allow delete: if isOwner(memberId) && isValidId(groupId) && isValidId(memberId);
+      }
+
+      match /nudges/{nudgeId} {
+        allow get: if isValidId(groupId) && isValidId(nudgeId) && isMemberOfGroup(groupId);
+        allow list: if isSignedIn() && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+        allow create: if isSignedIn() && isValidId(groupId) && isValidId(nudgeId) &&
+          incoming().keys().hasAll(['id', 'groupId', 'fromUid', 'fromName', 'toUid', 'toName', 'message', 'acknowledged', 'createdAt']) &&
+          incoming().keys().hasOnly(['id', 'groupId', 'fromUid', 'fromName', 'toUid', 'toName', 'message', 'taskTitle', 'acknowledged', 'createdAt']) &&
+          isValidNudge(incoming(), groupId, nudgeId) &&
+          incoming().fromUid == request.auth.uid &&
+          incoming().acknowledged == false &&
+          incoming().createdAt == request.time &&
+          isMemberOfGroup(groupId) &&
+          incoming().toUid in get(/databases/$(database)/documents/studyGroups/$(groupId)).data.memberUids;
+        allow update: if isSignedIn() && isValidId(groupId) && isValidId(nudgeId) &&
+          isValidNudge(incoming(), groupId, nudgeId) &&
+          existing().toUid == request.auth.uid &&
+          existing().acknowledged == false &&
+          incoming().acknowledged == true &&
+          incoming().id == existing().id &&
+          incoming().groupId == existing().groupId &&
+          incoming().fromUid == existing().fromUid &&
+          incoming().toUid == existing().toUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged']);
+        allow delete: if isSignedIn() && isValidId(groupId) && isValidId(nudgeId) &&
+          (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      }
+    }
+
+    // --- Group Invite Lookup ---
+    match /groupInvites/{inviteCode} {
+      allow get: if isSignedIn() && isValidId(inviteCode);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(inviteCode) &&
+        incoming().keys().hasAll(['inviteCode', 'groupId', 'groupName', 'createdBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['inviteCode', 'groupId', 'groupName', 'createdBy', 'createdAt']) &&
+        isValidGroupInvite(incoming(), inviteCode) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/studyGroups/$(incoming().groupId)) &&
+        get(/databases/$(database)/documents/studyGroups/$(incoming().groupId)).data.createdBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(inviteCode) && existing().createdBy == request.auth.uid;
+    }
+  }
+}

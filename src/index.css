@@ -1,0 +1,145 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Bricolage Grotesque', 'Hind Siliguri', sans-serif;
+    --font-body: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html {
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html[data-lang="bn"] {
+    --font-display: 'Hind Siliguri', 'Bricolage Grotesque', sans-serif;
+    --font-body: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white
+      bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600
+      hover:from-blue-500 hover:via-indigo-500 hover:to-blue-500
+      shadow-[0_6px_20px_-4px_rgba(79,70,229,0.55),inset_0_1px_0_rgba(255,255,255,0.3)]
+      hover:shadow-[0_10px_24px_-4px_rgba(79,70,229,0.65),inset_0_1px_0_rgba(255,255,255,0.35)]
+      active:translate-y-px active:scale-[0.98] active:shadow-sm
+      disabled:opacity-45 disabled:pointer-events-none
+      transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer;
+  }
+
+  .btn-violet {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white
+      bg-gradient-to-r from-violet-600 to-fuchsia-600
+      hover:from-violet-500 hover:to-fuchsia-500
+      shadow-[0_6px_18px_-4px_rgba(147,51,234,0.5),inset_0_1px_0_rgba(255,255,255,0.28)]
+      hover:shadow-[0_8px_22px_-4px_rgba(147,51,234,0.62)]
+      active:translate-y-px active:scale-[0.98]
+      disabled:opacity-45 disabled:pointer-events-none
+      transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer;
+  }
+
+  .btn-emerald {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white
+      bg-gradient-to-r from-emerald-500 to-teal-600
+      hover:from-emerald-400 hover:to-teal-500
+      shadow-[0_6px_18px_-4px_rgba(16,185,129,0.5),inset_0_1px_0_rgba(255,255,255,0.28)]
+      hover:shadow-[0_8px_22px_-4px_rgba(16,185,129,0.62)]
+      active:translate-y-px active:scale-[0.98]
+      disabled:opacity-45 disabled:pointer-events-none
+      transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer;
+  }
+
+  .btn-amber {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white
+      bg-gradient-to-r from-amber-500 to-orange-500
+      hover:from-amber-400 hover:to-orange-400
+      shadow-[0_6px_18px_-4px_rgba(245,158,11,0.5),inset_0_1px_0_rgba(255,255,255,0.3)]
+      hover:shadow-[0_8px_22px_-4px_rgba(245,158,11,0.62)]
+      active:translate-y-px active:scale-[0.98]
+      disabled:opacity-45 disabled:pointer-events-none
+      transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer;
+  }
+
+  .btn-cyan {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white
+      bg-gradient-to-r from-sky-500 to-cyan-600
+      hover:from-sky-400 hover:to-cyan-500
+      shadow-[0_6px_18px_-4px_rgba(14,165,233,0.48),inset_0_1px_0_rgba(255,255,255,0.28)]
+      hover:shadow-[0_8px_22px_-4px_rgba(14,165,233,0.6)]
+      active:translate-y-px active:scale-[0.98]
+      disabled:opacity-45 disabled:pointer-events-none
+      transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer;
+  }
+
+  .btn-rose {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white
+      bg-gradient-to-r from-rose-500 to-pink-600
+      hover:from-rose-400 hover:to-pink-500
+      shadow-[0_6px_18px_-4px_rgba(244,63,94,0.48),inset_0_1px_0_rgba(255,255,255,0.28)]
+      hover:shadow-[0_8px_22px_-4px_rgba(244,63,94,0.6)]
+      active:translate-y-px active:scale-[0.98]
+      disabled:opacity-45 disabled:pointer-events-none
+      transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer;
+  }
+
+  .btn-ink {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold
+      bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-500 dark:to-blue-500
+      text-white
+      hover:from-indigo-900 hover:to-slate-800 dark:hover:from-indigo-400 dark:hover:to-blue-400
+      shadow-[0_6px_16px_-4px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.18)]
+      active:translate-y-px active:scale-[0.98]
+      disabled:opacity-45 disabled:pointer-events-none
+      transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
+      bg-white dark:bg-slate-800/95 text-slate-800 dark:text-slate-100
+      border border-slate-200 dark:border-slate-700
+      shadow-[0_2px_6px_rgba(15,23,42,0.06)] dark:shadow-none
+      hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 hover:text-indigo-700 dark:hover:text-indigo-300
+      active:translate-y-px active:scale-[0.98]
+      disabled:opacity-45 disabled:pointer-events-none
+      transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer;
+  }
+
+  .surface-card {
+    @apply bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl
+      shadow-[0_4px_20px_-6px_rgba(30,41,59,0.09),0_1px_3px_rgba(15,23,42,0.05)] dark:shadow-[0_4px_24px_-8px_rgba(0,0,0,0.45)];
+  }
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

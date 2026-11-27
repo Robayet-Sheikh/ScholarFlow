@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student profile, digital balance settings, and study boundary configuration.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 200 },
+        "dailyFocusGoalMinutes": { "type": "number" },
+        "earnedLeisureMinutes": { "type": "number" },
+        "connectionWindowStart": { "type": "string", "maxLength": 10 },
+        "connectionWindowEnd": { "type": "string", "maxLength": 10 },
+        "autoReplyTemplate": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "dailyFocusGoalMinutes", "earnedLeisureMinutes", "createdAt", "updatedAt"]
+    },
+    "AcademicTask": {
+      "title": "AcademicTask",
+      "description": "Academic task, assignment deadline, or cascaded daily/weekly/monthly goal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "courseCode": { "type": "string", "maxLength": 24 },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "weightagePercent": { "type": "number" },
+        "goalHorizon": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "parentGoalId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "completed"] },
+        "subtasks": { "type": "array" },
+        "calendarEventId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "courseCode", "dueDate", "weightagePercent", "goalHorizon", "status", "createdAt", "updatedAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "Daily or weekly academic, health, digital detox, or sleep habit tracker.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["study", "health", "digital_detox", "sleep"] },
+        "targetPerWeek": { "type": "number" },
+        "completedDates": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "category", "targetPerWeek", "completedDates", "createdAt", "updatedAt"]
+    },
+    "FocusLog": {
+      "title": "FocusLog",
+      "description": "Completed or interrupted focus session with distraction/relationship audit reason.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "durationMinutes": { "type": "number" },
+        "mode": { "type": "string", "enum": ["pomodoro", "deep_work"] },
+        "completedCleanly": { "type": "boolean" },
+        "interruptionReason": { "type": "string", "enum": ["none", "social_media", "relationship_chat", "fatigue", "other"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "dateKey": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "durationMinutes", "mode", "completedCleanly", "interruptionReason", "dateKey", "createdAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "In-app study note and active recall flashcards to avoid switching apps.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "courseCode": { "type": "string", "maxLength": 24 },
+        "content": { "type": "string", "maxLength": 8000 },
+        "flashcards": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "courseCode", "content", "createdAt", "updatedAt"]
+    },
+    "GroupMembership": {
+      "title": "GroupMembership",
+      "description": "User-owned index of joined study groups.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupName": { "type": "string", "maxLength": 100 },
+        "inviteCode": { "type": "string", "maxLength": 16 },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "uid", "groupName", "inviteCode", "joinedAt"]
+    },
+    "StudyGroup": {
+      "title": "StudyGroup",
+      "description": "Collaborative study group with synced Pomodoro timer and bounded member UIDs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "inviteCode": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUids": { "type": "array" },
+        "timerStatus": { "type": "string", "enum": ["idle", "running", "break"] },
+        "timerDurationMin": { "type": "number" },
+        "timerStartedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "inviteCode", "createdBy", "memberUids", "timerStatus", "timerDurationMin", "timerStartedAt", "createdAt", "updatedAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Presence, weekly focus minutes, and accountability pact status of a group member.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["focusing", "break", "idle"] },
+        "weeklyFocusMinutes": { "type": "number" },
+        "pactEnabled": { "type": "boolean" },
+        "lastBreachAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "status", "weeklyFocusMinutes", "pactEnabled", "updatedAt"]
+    },
+    "AccountabilityNudge": {
+      "title": "AccountabilityNudge",
+      "description": "Custom accountability reminder sent between study group peers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromName": { "type": "string", "maxLength": 100 },
+        "toUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toName": { "type": "string", "maxLength": 100 },
+        "message": { "type": "string", "maxLength": 240 },
+        "taskTitle": { "type": "string", "maxLength": 120 },
+        "acknowledged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "groupId", "fromUid", "fromName", "toUid", "toName", "message", "acknowledged", "createdAt"]
+    },
+    "GroupInvite": {
+      "title": "GroupInvite",
+      "description": "Invite code mapping to discover a study group ID without blanket list access.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupName": { "type": "string", "maxLength": 100 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteCode", "groupId", "groupName", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated student profile and digital balance preferences."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/AcademicTask" },
+      "description": "Student tasks, assignment deadlines, and daily/weekly/monthly goals."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "Student habit trackers and completion date logs."
+    },
+    "/users/{userId}/focusLogs/{logId}": {
+      "schema": { "$ref": "#/entities/FocusLog" },
+      "description": "Focus session history and distraction/relationship interruption logs."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Student notes and active recall flashcards."
+    },
+    "/users/{userId}/groupMemberships/{groupId}": {
+      "schema": { "$ref": "#/entities/GroupMembership" },
+      "description": "Index of study groups the user belongs to."
+    },
+    "/studyGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/StudyGroup" },
+      "description": "Shared study group workspace with synchronized Pomodoro state."
+    },
+    "/studyGroups/{groupId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Live member focus presence and accountability pact status."
+    },
+    "/studyGroups/{groupId}/nudges/{nudgeId}": {
+      "schema": { "$ref": "#/entities/AccountabilityNudge" },
+      "description": "Peer-to-peer custom accountability reminders within a study group."
+    },
+    "/groupInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/GroupInvite" },
+      "description": "Direct get-only invite lookup mapping invite code to group ID."
+    }
+  }
+}

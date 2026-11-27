@@ -1,0 +1,6 @@
+{
+  "name": "ScholarFlow",
+  "description": "All-in-one offline-ready student planner with calendar sync, goal cascades, habit analytics, focus shield, and collaborative study groups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
